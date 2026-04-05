@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUXE3D | Products</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root { --color-black: #080808; --color-black-deep: #050505; --color-black-soft: #0D0D0D; --color-gold: #C9A84C; --color-white: #F5F5F5; --color-offwhite: #F0ECE3; --font-head: 'Playfair Display', serif; --font-body: 'Inter', sans-serif; }
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
+        body { font-family: var(--font-body); background-color: var(--color-black); color: var(--color-white); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+        #custom-cursor { position: fixed; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background-color: var(--color-gold); pointer-events: none; z-index: 9999; transform: translate(-50%, -50%); transition: width 0.3s, height 0.3s, background-color 0.3s; will-change: transform; mix-blend-mode: difference; }
+        #custom-cursor.hover { width: 48px; height: 48px; background-color: rgba(201, 168, 76, 0.4); }
+        .reveal { opacity: 0; transform: translateY(50px) scale(0.95); transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); will-change: transform, opacity; }
+        .reveal.visible { opacity: 1; transform: translateY(0) scale(1); }
+        .stagger-1 { transition-delay: 0.1s; } .stagger-2 { transition-delay: 0.2s; } .stagger-3 { transition-delay: 0.3s; }
+        .bg-canvas-container { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; overflow: hidden; }
+        .bg-canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .dark-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,8,8,0.3) 0%, rgba(8,8,8,0.8) 100%); z-index: 1; }
+        nav { position: fixed; top: 0; width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 24px 48px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); background: rgba(8, 8, 8, 0.5); border-bottom: 1px solid rgba(255, 255, 255, 0.05); z-index: 100; transition: all 0.4s ease; }
+        .logo { font-family: var(--font-head); font-size: 28px; font-weight: 700; letter-spacing: 2px; color: var(--color-gold); text-decoration: none; }
+        .nav-links { display: flex; gap: 32px; }
+        .nav-links a { color: var(--color-white); text-decoration: none; font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; position: relative; padding: 4px 0; transition: color 0.3s ease; }
+        .nav-links a.active { color: var(--color-gold); }
+        .nav-links a::after { content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 1px; background: var(--color-gold); transition: width 0.3s ease; }
+        .nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+        .hamburger { display: none; background: none; border: none; color: var(--color-white); font-size: 24px; }
+        
+        #products-hero { position: relative; height: 50vh; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+        .hero-title { position: relative; z-index: 10; font-family: var(--font-head); font-size: 4rem; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        
+        .catalog-container { max-width: 1400px; margin: 0 auto; padding: 60px 24px; position: relative; z-index: 10; }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; padding-bottom: 24px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .filters { display: flex; gap: 24px; }
+        .filter-btn { background: transparent; border: none; color: #888; font-family: var(--font-body); text-transform: uppercase; letter-spacing: 1px; font-size: 14px; transition: color 0.3s ease; padding-bottom: 4px; position: relative; }
+        .filter-btn.active { color: var(--color-gold); }
+        .filter-btn::after { content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 1px; background: var(--color-gold); transition: width 0.3s ease; }
+        .filter-btn.active::after { width: 100%; }
+        .sort select { background: var(--color-black-soft); color: var(--color-white); border: 1px solid rgba(255,255,255,0.2); padding: 12px 24px; font-family: var(--font-body); font-size: 14px; border-radius: 30px; outline: none; }
+        
+        .product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+        .product-card { background: var(--color-black-soft); border-radius: 12px; padding: 32px 24px; text-align: center; border: 1px solid rgba(255,255,255,0.05); transition: transform 0.3s ease, border-color 0.3s ease; }
+        .product-card:hover { transform: translateY(-8px); border-color: rgba(201, 168, 76, 0.4); }
+        
+        .placeholder-3d { width: 120px; height: 120px; margin: 0 auto 32px; position: relative; transform-style: preserve-3d; animation: spinProduct 10s linear infinite; }
+        .face { position: absolute; width: 100%; height: 100%; background: linear-gradient(135deg, rgba(201,168,76,0.1), rgba(201,168,76,0.05)); border: 1px solid var(--color-gold); box-shadow: 0 0 15px rgba(201,168,76,0.1) inset; display: flex; align-items: center; justify-content: center; }
+        .face.front { transform: translateZ(60px); }
+        .face.back { transform: rotateY(180deg) translateZ(60px); }
+        .face.left { transform: rotateY(-90deg) translateZ(60px); }
+        .face.right { transform: rotateY(90deg) translateZ(60px); }
+        .face.top { transform: rotateX(90deg) translateZ(60px); }
+        .face.bottom { transform: rotateX(-90deg) translateZ(60px); }
+        @keyframes spinProduct { 0% { transform: rotateY(0deg) rotateX(20deg); } 100% { transform: rotateY(360deg) rotateX(20deg); } }
+        
+        .product-card h3 { font-family: var(--font-head); font-size: 1.5rem; margin-bottom: 8px; }
+        .product-card .price { color: var(--color-gold); margin-bottom: 20px; }
+        .swatch-group { display: flex; justify-content: center; gap: 8px; margin-bottom: 24px; }
+        .swatch { width: 16px; height: 16px; border-radius: 50%; border: 1px solid transparent; }
+        .swatch.c1 { background: #111; border-color: #333; } .swatch.c2 { background: #fff; } .swatch.c3 { background: var(--color-gold); }
+        
+        .view-details { display: inline-block; background: transparent; border: 1px solid var(--color-white); color: var(--color-white); padding: 10px 24px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; border-radius: 30px; text-decoration: none; transition: all 0.3s ease; }
+        .product-card:hover .view-details { background: var(--color-gold); border-color: var(--color-gold); color: var(--color-white); }
+        
+        #footer-section { position: relative; background: var(--color-black-deep); padding: 80px 0 40px; overflow: hidden; border-top: 1px solid rgba(255,255,255,0.05); }
+        .noise-overlay { position: absolute; inset: 0; z-index: 1; opacity: 0.15; background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"); animation: noiseFlicker 0.2s infinite steps(2); }
+        @keyframes noiseFlicker { 0% { opacity: 0.12; transform: translate(0,0); } 50% { opacity: 0.18; transform: translate(1px, 1px); } 100% { opacity: 0.12; transform: translate(-1px, -1px); } }
+        #footer-section .dark-overlay { background: rgba(5,5,5,0.85); }
+        .footer-content { position: relative; z-index: 10; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+        .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 60px; }
+        .footer-col h4 { font-family: var(--font-head); font-size: 1.2rem; color: var(--color-gold); margin-bottom: 24px; }
+        .footer-col p { color: #888; line-height: 1.6; margin-bottom: 16px; }
+        .footer-col ul { list-style: none; }
+        .footer-col ul li { margin-bottom: 12px; }
+        .footer-col ul a { color: #aaa; text-decoration: none; transition: color 0.3s ease; }
+        .footer-col ul a:hover { color: var(--color-white); }
+        .newsletter-row { border-top: 1px solid rgba(255,255,255,0.1); padding: 40px 0 0; display: flex; justify-content: space-between; align-items: center; }
+        .newsletter-form { display: flex; gap: 16px; }
+        .newsletter-form input { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 12px 24px; border-radius: 30px; color: var(--color-white); font-family: var(--font-body); width: 300px; outline: none; }
+        .newsletter-form input:focus { border-color: var(--color-gold); }
+        .newsletter-form button { background: var(--color-white); color: var(--color-black); border: none; padding: 12px 32px; border-radius: 30px; text-transform: uppercase; font-weight: 600; }
+        .newsletter-form button:hover { background: var(--color-gold); color: var(--color-white); }
+
+        @media (max-width: 992px) { .product-grid { grid-template-columns: repeat(2, 1fr); } .footer-grid { grid-template-columns: 1fr 1fr; } .newsletter-row { flex-direction: column; gap: 24px; text-align: center; } }
+        @media (max-width: 768px) { .nav-links { display: none; flex-direction: column; position: absolute; top: 100%; left: 0; right: 0; background: rgba(8, 8, 8, 0.95); padding: 24px; text-align: center; } .nav-links.active { display: flex; } .hamburger { display: block; } .toolbar { flex-direction: column; gap: 24px; align-items: flex-start; } .product-grid { grid-template-columns: 1fr; } .footer-grid { grid-template-columns: 1fr; } .newsletter-form { flex-direction: column; width: 100%; } .newsletter-form input { width: 100%; } }
+    </style>
+</head>
+<body>
+    <div id="custom-cursor"></div>
+    <nav>
+        <a href="index.html" class="logo hoverable">LUXE3D</a>
+        <button class="hamburger hoverable">☰</button>
+        <div class="nav-links">
+            <a href="index.html" class="hoverable">Explore</a>
+            <a href="products.html" class="hoverable active">Products</a>
+            <a href="studio.html" class="hoverable">Studio</a>
+            <a href="contact.html" class="hoverable">Contact</a>
+        </div>
+    </nav>
+
+    <section id="products-hero">
+        <div class="bg-canvas-container">
+            <canvas id="canvas-products-hero" class="bg-canvas"></canvas>
+            <div class="dark-overlay"></div>
+        </div>
+        <h1 class="hero-title reveal">Our Collection</h1>
+    </section>
+
+    <section class="catalog-container reveal stagger-1">
+        <div class="toolbar">
+            <div class="filters">
+                <button class="filter-btn hoverable active" data-filter="All">All</button>
+                <button class="filter-btn hoverable" data-filter="Sneakers">Sneakers</button>
+                <button class="filter-btn hoverable" data-filter="Watches">Watches</button>
+                <button class="filter-btn hoverable" data-filter="Tech">Tech</button>
+                <button class="filter-btn hoverable" data-filter="Furniture">Furniture</button>
+                <button class="filter-btn hoverable" data-filter="Jewelry">Jewelry</button>
+            </div>
+            <div class="sort">
+                <select id="sortSelect" class="hoverable">
+                    <option value="featured">Featured</option>
+                    <option value="low">Price Low-High</option>
+                    <option value="high">Price High-Low</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="product-grid" id="productGrid">
+            <!-- Product Elements Generated via script for brevity & correctness regarding 12 items -->
+        </div>
+    </section>
+
+    <section id="footer-section">
+        <div class="bg-canvas-container">
+            <canvas id="canvas-footer" class="bg-canvas"></canvas>
+            <div class="dark-overlay"></div>
+            <div class="noise-overlay"></div>
+        </div>
+        <div class="footer-content reveal">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <a href="index.html" class="logo hoverable" style="display:inline-block; margin-bottom:16px;">LUXE3D</a>
+                    <p>Redefining commerce with fully immersive, ultra-realistic 3D web experiences.</p>
+                    <p>&copy; 2026 LUXE3D. All rights reserved.</p>
+                </div>
+                <div class="footer-col">
+                    <h4>Products</h4>
+                    <ul>
+                        <li><a href="products.html" class="hoverable">Sneakers</a></li>
+                        <li><a href="products.html" class="hoverable">Watches</a></li>
+                        <li><a href="products.html" class="hoverable">Tech</a></li>
+                        <li><a href="products.html" class="hoverable">Furniture</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Studio</h4>
+                    <ul>
+                        <li><a href="studio.html" class="hoverable">About Us</a></li>
+                        <li><a href="studio.html" class="hoverable">Careers</a></li>
+                        <li><a href="studio.html" class="hoverable">Process</a></li>
+                        <li><a href="contact.html" class="hoverable">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Social</h4>
+                    <ul>
+                        <li><a href="https://twitter.com" target="_blank" class="hoverable">Twitter</a></li>
+                        <li><a href="https://instagram.com" target="_blank" class="hoverable">Instagram</a></li>
+                        <li><a href="https://linkedin.com" target="_blank" class="hoverable">LinkedIn</a></li>
+                        <li><a href="https://youtube.com" target="_blank" class="hoverable">YouTube</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="newsletter-row reveal stagger-2">
+                <p>Join our newsletter for exclusive updates.</p>
+                <div class="newsletter-form"><input type="email" placeholder="Enter your email" class="hoverable"><button class="hoverable">Subscribe</button></div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const cursor = document.getElementById('custom-cursor');
+        let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+        let cursorX = mouseX, cursorY = mouseY;
+        window.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+        function animateCursor() {
+            cursorX += (mouseX - cursorX) * 0.15; cursorY += (mouseY - cursorY) * 0.15;
+            cursor.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0)`;
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        document.querySelectorAll('.hoverable, a, button, input, select').forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+        });
+
+        const hamburger = document.querySelector('.hamburger');
+        const navLinks = document.querySelector('.nav-links');
+        hamburger.addEventListener('click', () => navLinks.classList.toggle('active'));
+
+        const nav = document.querySelector('nav');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) { nav.style.padding = '16px 48px'; nav.style.background = 'rgba(5, 5, 5, 0.8)'; } 
+            else { nav.style.padding = '24px 48px'; nav.style.background = 'rgba(8, 8, 8, 0.5)'; }
+        });
+
+        const revealObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+        document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+        // Generate Products
+        const products = [
+            { name: "Air Phantom X1", price: 329, category: "Sneakers" },
+            { name: "Omega Chroma", price: 899, category: "Watches" },
+            { name: "AeroPod Pro", price: 249, category: "Tech" },
+            { name: "Velvet Lounge", price: 1200, category: "Furniture" },
+            { name: "Golden Aura", price: 450, category: "Jewelry" },
+            { name: "Leather Tote", price: 280, category: "Bags" },
+            { name: "Stealth Runner", price: 180, category: "Sneakers" },
+            { name: "Classic Diver", price: 1500, category: "Watches" },
+            { name: "Vision Headset", price: 599, category: "Tech" },
+            { name: "Nordic Chair", price: 400, category: "Furniture" },
+            { name: "Silver Link", price: 150, category: "Jewelry" },
+            { name: "Travel Duffle", price: 320, category: "Bags" }
+        ];
+
+        const grid = document.getElementById('productGrid');
+        products.forEach((p, idx) => {
+            const card = document.createElement('div');
+            card.className = "product-card reveal stagger-" + ((idx % 3) + 1);
+            card.dataset.category = p.category;
+            card.dataset.price = p.price;
+            
+            // 3D Placeholder
+            card.innerHTML = `
+                <div class="placeholder-3d hoverable">
+                    <div class="face front">...</div>
+                    <div class="face back">...</div>
+                    <div class="face left">...</div>
+                    <div class="face right">...</div>
+                    <div class="face top">...</div>
+                    <div class="face bottom">...</div>
+                </div>
+                <h3>${p.name}</h3>
+                <div class="price">$${p.price.toFixed(2)}</div>
+                <div class="swatch-group">
+                    <div class="swatch c1 hoverable"></div><div class="swatch c2 hoverable"></div><div class="swatch c3 hoverable"></div>
+                </div>
+                <a href="product-detail.html" class="view-details hoverable">View Details</a>
+            `;
+            grid.appendChild(card);
+            revealObserver.observe(card);
+        });
+
+        // Filter Logic
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const cat = btn.dataset.filter;
+                document.querySelectorAll('.product-card').forEach(card => {
+                    if (cat === "All" || card.dataset.category === cat) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            });
+        });
+
+        // Sort Logic
+        const sortSelect = document.getElementById('sortSelect');
+        sortSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            let cards = Array.from(grid.querySelectorAll('.product-card'));
+            if(val === 'low') cards.sort((a,b) => parseFloat(a.dataset.price) - parseFloat(b.dataset.price));
+            if(val === 'high') cards.sort((a,b) => parseFloat(b.dataset.price) - parseFloat(a.dataset.price));
+            cards.forEach(card => grid.appendChild(card));
+        });
+
+        function initSequence(canvasId, targetFolder, ext, frameCount) {
+            const canvas = document.getElementById(canvasId); if (!canvas) return;
+            const ctx = canvas.getContext('2d'); const images = []; let isVisible = false;
+            for (let i = 1; i <= frameCount; i++) {
+                const img = new Image(); img.src = `./${targetFolder}/ezgif-frame-${String(i).padStart(3, '0')}.${ext}`; images.push(img);
+            }
+            let currentFrame = 0, lastUpdate = 0; const interval = 1000 / 30;
+            function render(time) {
+                if (!isVisible) return requestAnimationFrame(render);
+                if (time - lastUpdate >= interval) {
+                    const img = images[currentFrame];
+                    if (img && img.complete && img.naturalWidth) {
+                        const cw = canvas.width, ch = canvas.height, iw = img.naturalWidth, ih = img.naturalHeight;
+                        let s = Math.max(cw/iw, ch/ih); let dw = iw*s, dh = ih*s, dx = (cw-dw)/2, dy = (ch-dh)/2;
+                        ctx.clearRect(0,0,cw,ch); ctx.drawImage(img, dx, dy, dw, dh);
+                    }
+                    currentFrame = (currentFrame + 1) % frameCount; lastUpdate = time;
+                }
+                requestAnimationFrame(render);
+            }
+            function syncSize() { const r = canvas.parentElement.getBoundingClientRect(); if(r.width) { canvas.width=r.width; canvas.height=r.height; } }
+            const obs = new IntersectionObserver(e => e.forEach(en => { isVisible = en.isIntersecting; if(isVisible) syncSize(); }), { threshold:0 });
+            obs.observe(canvas.parentElement || canvas); window.addEventListener('resize', syncSize); syncSize();
+            requestAnimationFrame(render);
+        }
+
+        initSequence('canvas-products-hero', 'product_section', 'png', 120);
+        initSequence('canvas-footer', 'footer_section', 'jpg', 120);
+    </script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUXE3D | Air Phantom X1</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root { --color-black: #080808; --color-black-deep: #050505; --color-black-soft: #0D0D0D; --color-gold: #C9A84C; --color-white: #F5F5F5; --color-offwhite: #F0ECE3; --font-head: 'Playfair Display', serif; --font-body: 'Inter', sans-serif; }
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
+        body { font-family: var(--font-body); background-color: var(--color-black); color: var(--color-white); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+        #custom-cursor { position: fixed; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background-color: var(--color-gold); pointer-events: none; z-index: 9999; transform: translate(-50%, -50%); transition: width 0.3s, height 0.3s, background-color 0.3s; will-change: transform; mix-blend-mode: difference; }
+        #custom-cursor.hover { width: 48px; height: 48px; background-color: rgba(201, 168, 76, 0.4); }
+        .reveal { opacity: 0; transform: translateY(50px) scale(0.95); transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); will-change: transform, opacity; }
+        .reveal.visible { opacity: 1; transform: translateY(0) scale(1); }
+        .stagger-1 { transition-delay: 0.1s; } .stagger-2 { transition-delay: 0.2s; }
+        .bg-canvas-container { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; overflow: hidden; }
+        .bg-canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .dark-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,8,8,0.3) 0%, rgba(8,8,8,0.85) 100%); z-index: 1; }
+        nav { position: fixed; top: 0; width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 24px 48px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); background: rgba(8, 8, 8, 0.5); border-bottom: 1px solid rgba(255, 255, 255, 0.05); z-index: 100; transition: all 0.4s ease; }
+        .logo { font-family: var(--font-head); font-size: 28px; font-weight: 700; letter-spacing: 2px; color: var(--color-gold); text-decoration: none; }
+        .nav-links { display: flex; gap: 32px; }
+        .nav-links a { color: var(--color-white); text-decoration: none; font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; position: relative; padding: 4px 0; transition: color 0.3s ease; }
+        .nav-links a.active { color: var(--color-gold); }
+        .nav-links a::after { content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 1px; background: var(--color-gold); transition: width 0.3s ease; }
+        .nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+        .hamburger { display: none; background: none; border: none; color: var(--color-white); font-size: 24px; }
+        
+        #detail-view { position: relative; min-height: 100vh; padding: 120px 48px 60px; display: flex; align-items: center; overflow: hidden; }
+        .detail-container { position: relative; z-index: 10; width: 100%; max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 1.2fr 1fr; gap: 80px; align-items: center; }
+        
+        .left-col { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; perspective: 1200px; padding: 60px 0; }
+        .shape-wrapper { width: 300px; height: 300px; position: relative; transform-style: preserve-3d; animation: rotateYAnim 20s linear infinite; margin-bottom: 60px; }
+        .shape-wrapper.paused { animation-play-state: paused; }
+        @keyframes rotateYAnim { 0% { transform: rotateX(15deg) rotateY(0deg); } 100% { transform: rotateX(15deg) rotateY(360deg); } }
+        .face { position: absolute; width: 300px; height: 300px; background: rgba(10, 10, 10, 0.7); backdrop-filter: blur(5px); border: 1px solid var(--color-gold); box-shadow: 0 0 30px rgba(201,168,76,0.15) inset; display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-size: 2rem; color: var(--color-gold); }
+        .face.front { transform: translateZ(150px); }
+        .face.back { transform: rotateY(180deg) translateZ(150px); }
+        .face.left { transform: rotateY(-90deg) translateZ(150px); }
+        .face.right { transform: rotateY(90deg) translateZ(150px); }
+        .face.top { transform: rotateX(90deg) translateZ(150px); }
+        .face.bottom { transform: rotateX(-90deg) translateZ(150px); }
+        
+        .thumbnails { display: flex; gap: 16px; margin-top: 20px; }
+        .thumb { width: 80px; height: 80px; border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: #ccc; transition: all 0.3s ease; }
+        .thumb:hover { border-color: var(--color-gold); color: var(--color-gold); transform: translateY(-3px); }
+        .thumb.active { border-color: var(--color-gold); background: rgba(201,168,76,0.1); color: var(--color-white); }
+        
+        .right-col h1 { font-family: var(--font-head); font-size: 4rem; margin-bottom: 8px; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .price { font-size: 2.2rem; color: var(--color-gold); margin-bottom: 24px; font-weight: 300; }
+        .stars { color: var(--color-gold); font-size: 1.2rem; margin-bottom: 16px; }
+        .stars span { color: #888; font-size: 1rem; margin-left: 8px; }
+        .desc { font-size: 1.1rem; color: #bbb; line-height: 1.6; margin-bottom: 40px; max-width: 600px; }
+        
+        .option-group { margin-bottom: 32px; }
+        .option-label { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px; color: #aaa; }
+        
+        .swatches { display: flex; gap: 16px; }
+        .swatch { width: 36px; height: 36px; border-radius: 50%; border: 2px solid transparent; transition: all 0.3s ease; }
+        .swatch.active { border-color: var(--color-gold); transform: scale(1.1); }
+        .swatch-black { background: #111; box-shadow: 0 0 5px rgba(255,255,255,0.2) inset; border: 2px solid #333; }
+        .swatch-white { background: #fff; }
+        .swatch-gold { background: var(--color-gold); }
+        
+        .sizes { display: flex; gap: 12px; }
+        .size { width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-size: 16px; transition: all 0.3s ease; }
+        .size:hover { border-color: var(--color-white); }
+        .size.active { border-color: var(--color-gold); background: var(--color-gold); color: var(--color-white); }
+        
+        .action-group { display: flex; gap: 24px; margin-top: 48px; margin-bottom: 40px; }
+        .btn { padding: 16px 40px; font-family: var(--font-body); font-size: 14px; text-transform: uppercase; letter-spacing: 2px; border-radius: 30px; transition: all 0.3s ease; border: none; }
+        .btn-add { background: var(--color-gold); color: var(--color-white); box-shadow: 0 5px 20px rgba(201,168,76,0.3); }
+        .btn-add:hover { transform: scale(1.05); box-shadow: 0 10px 30px rgba(201,168,76,0.5); }
+        .btn-wish { background: transparent; border: 1px solid rgba(255,255,255,0.3); color: var(--color-white); }
+        .btn-wish:hover { border-color: var(--color-white); background: rgba(255,255,255,0.05); }
+        
+        .back-link { display: inline-flex; align-items: center; color: #888; text-decoration: none; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; transition: color 0.3s; }
+        .back-link:hover { color: var(--color-gold); }
+        
+        /* Related section */
+        #related { padding: 80px 48px; background: var(--color-black-soft); border-top: 1px solid rgba(255,255,255,0.05); }
+        .section-title { font-family: var(--font-head); font-size: 2.5rem; text-align: center; margin-bottom: 60px; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; max-width: 1400px; margin: 0 auto; }
+        .rel-card { background: var(--color-black); border-radius: 12px; padding: 24px; text-align: center; border: 1px solid rgba(255,255,255,0.05); transition: transform 0.3s ease; text-decoration: none; color: white; display: block; }
+        .rel-card:hover { transform: translateY(-8px); border-color: rgba(201, 168, 76, 0.4); }
+        .rel-thumb { width: 100%; height: 180px; background: linear-gradient(135deg, #222, #111); border-radius: 8px; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; color: #555; }
+        .rel-card h4 { font-family: var(--font-head); font-size: 1.2rem; margin-bottom: 8px; }
+        .rel-card .price { font-size: 1.2rem; margin-bottom: 0; }
+        
+        #footer-section { position: relative; background: var(--color-black-deep); padding: 80px 0 40px; overflow: hidden; border-top: 1px solid rgba(255,255,255,0.05); }
+        .noise-overlay { position: absolute; inset: 0; z-index: 1; opacity: 0.15; background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"); animation: noiseFlicker 0.2s infinite steps(2); }
+        @keyframes noiseFlicker { 0% { opacity: 0.12; transform: translate(0,0); } 50% { opacity: 0.18; transform: translate(1px, 1px); } 100% { opacity: 0.12; transform: translate(-1px, -1px); } }
+        #footer-section .dark-overlay { background: rgba(5,5,5,0.85); }
+        .footer-content { position: relative; z-index: 10; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+        .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 60px; }
+        .footer-col h4 { font-family: var(--font-head); font-size: 1.2rem; color: var(--color-gold); margin-bottom: 24px; }
+        .footer-col p { color: #888; line-height: 1.6; margin-bottom: 16px; }
+        .footer-col ul { list-style: none; }
+        .footer-col ul li { margin-bottom: 12px; }
+        .footer-col ul a { color: #aaa; text-decoration: none; transition: color 0.3s ease; }
+        .footer-col ul a:hover { color: var(--color-white); }
+        .newsletter-row { border-top: 1px solid rgba(255,255,255,0.1); padding: 40px 0 0; display: flex; justify-content: space-between; align-items: center; }
+        .newsletter-form { display: flex; gap: 16px; }
+        .newsletter-form input { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 12px 24px; border-radius: 30px; color: var(--color-white); font-family: var(--font-body); width: 300px; outline: none; }
+        .newsletter-form input:focus { border-color: var(--color-gold); }
+        .newsletter-form button { background: var(--color-white); color: var(--color-black); border: none; padding: 12px 32px; border-radius: 30px; text-transform: uppercase; font-weight: 600; }
+        .newsletter-form button:hover { background: var(--color-gold); color: var(--color-white); }
+        
+        @media (max-width: 992px) { .detail-container { grid-template-columns: 1fr; gap: 40px; } .left-col { height: 400px; padding: 0; } .grid-4 { grid-template-columns: repeat(2, 1fr); } .footer-grid { grid-template-columns: 1fr 1fr; } .newsletter-row { flex-direction: column; gap: 24px; text-align: center; } }
+        @media (max-width: 768px) { .nav-links { display: none; flex-direction: column; position: absolute; top: 100%; left: 0; right: 0; background: rgba(8, 8, 8, 0.95); padding: 24px; text-align: center; } .nav-links.active { display: flex; } .hamburger { display: block; } .grid-4 { grid-template-columns: 1fr; } .footer-grid { grid-template-columns: 1fr; } .newsletter-form { flex-direction: column; width: 100%; } .newsletter-form input { width: 100%; } .right-col h1 { font-size: 3rem; } .action-group { flex-direction: column; } .shape-wrapper { transform: scale(0.7); } }
+    </style>
+</head>
+<body>
+    <div id="custom-cursor"></div>
+    <nav>
+        <a href="index.html" class="logo hoverable">LUXE3D</a>
+        <button class="hamburger hoverable">☰</button>
+        <div class="nav-links">
+            <a href="index.html" class="hoverable">Explore</a>
+            <a href="products.html" class="hoverable active">Products</a>
+            <a href="studio.html" class="hoverable">Studio</a>
+            <a href="contact.html" class="hoverable">Contact</a>
+        </div>
+    </nav>
+
+    <section id="detail-view">
+        <div class="bg-canvas-container">
+            <canvas id="canvas-detail-bg" class="bg-canvas"></canvas>
+            <div class="dark-overlay"></div>
+        </div>
+        
+        <div class="detail-container">
+            <div class="left-col reveal">
+                <div class="shape-wrapper" id="mainShape">
+                    <div class="face front">X1</div>
+                    <div class="face back">X1</div>
+                    <div class="face left">X1</div>
+                    <div class="face right">X1</div>
+                    <div class="face top">X1</div>
+                    <div class="face bottom">X1</div>
+                </div>
+                <div class="thumbnails">
+                    <div class="thumb hoverable" data-angle="-35">Angled</div>
+                    <div class="thumb active hoverable" data-angle="0">Front</div>
+                    <div class="thumb hoverable" data-angle="90">Side</div>
+                    <div class="thumb hoverable" data-angle="180">Back</div>
+                </div>
+            </div>
+            
+            <div class="right-col reveal stagger-1">
+                <h1>Air Phantom X1</h1>
+                <div class="stars">★★★★★ <span>4.8 (124 reviews)</span></div>
+                <div class="price">$329.00</div>
+                <p class="desc">Experience ultimate comfort and revolutionary responsive design. The Air Phantom X1 combines aerospace-grade materials with our proprietary cloud-step technology, ensuring you're always walking on air.</p>
+                
+                <div class="option-group">
+                    <div class="option-label" id="color-label">Selected Color: Obsidian Black</div>
+                    <div class="swatches">
+                        <div class="swatch swatch-black active hoverable" data-color="Obsidian Black"></div>
+                        <div class="swatch swatch-white hoverable" data-color="Cloud White"></div>
+                        <div class="swatch swatch-gold hoverable" data-color="Luxe Gold"></div>
+                    </div>
+                </div>
+                
+                <div class="option-group">
+                    <div class="option-label">Select Size</div>
+                    <div class="sizes">
+                        <div class="size hoverable">7</div>
+                        <div class="size hoverable">8</div>
+                        <div class="size active hoverable">9</div>
+                        <div class="size hoverable">10</div>
+                        <div class="size hoverable">11</div>
+                    </div>
+                </div>
+                
+                <div class="action-group">
+                    <button class="btn btn-add hoverable">Add to Cart</button>
+                    <button class="btn btn-wish hoverable">Save to Wishlist</button>
+                </div>
+                
+                <a href="products.html" class="back-link hoverable">← Back to Products</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="related">
+        <h2 class="section-title reveal">Related Products</h2>
+        <div class="grid-4">
+            <a href="product-detail.html" class="rel-card hoverable reveal stagger-1">
+                <div class="rel-thumb">Product Placeholder</div>
+                <h4>Stealth Runner</h4>
+                <div class="price">$180.00</div>
+            </a>
+            <a href="product-detail.html" class="rel-card hoverable reveal stagger-2">
+                <div class="rel-thumb">Product Placeholder</div>
+                <h4>Omega Chroma</h4>
+                <div class="price">$899.00</div>
+            </a>
+            <a href="product-detail.html" class="rel-card hoverable reveal stagger-3">
+                <div class="rel-thumb">Product Placeholder</div>
+                <h4>AeroPod Pro</h4>
+                <div class="price">$249.00</div>
+            </a>
+            <a href="product-detail.html" class="rel-card hoverable reveal stagger-1">
+                <div class="rel-thumb">Product Placeholder</div>
+                <h4>Golden Aura</h4>
+                <div class="price">$450.00</div>
+            </a>
+        </div>
+    </section>
+
+    <section id="footer-section">
+        <div class="bg-canvas-container">
+            <canvas id="canvas-footer" class="bg-canvas"></canvas>
+            <div class="dark-overlay"></div>
+            <div class="noise-overlay"></div>
+        </div>
+        <div class="footer-content reveal">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <a href="index.html" class="logo hoverable" style="display:inline-block; margin-bottom:16px;">LUXE3D</a>
+                    <p>Redefining commerce with fully immersive, ultra-realistic 3D web experiences.</p>
+                    <p>&copy; 2026 LUXE3D. All rights reserved.</p>
+                </div>
+                <div class="footer-col">
+                    <h4>Products</h4>
+                    <ul>
+                        <li><a href="products.html" class="hoverable">Sneakers</a></li>
+                        <li><a href="products.html" class="hoverable">Watches</a></li>
+                        <li><a href="products.html" class="hoverable">Tech</a></li>
+                        <li><a href="products.html" class="hoverable">Furniture</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Studio</h4>
+                    <ul>
+                        <li><a href="studio.html" class="hoverable">About Us</a></li>
+                        <li><a href="studio.html" class="hoverable">Careers</a></li>
+                        <li><a href="studio.html" class="hoverable">Process</a></li>
+                        <li><a href="contact.html" class="hoverable">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Social</h4>
+                    <ul>
+                        <li><a href="https://twitter.com" target="_blank" class="hoverable">Twitter</a></li>
+                        <li><a href="https://instagram.com" target="_blank" class="hoverable">Instagram</a></li>
+                        <li><a href="https://linkedin.com" target="_blank" class="hoverable">LinkedIn</a></li>
+                        <li><a href="https://youtube.com" target="_blank" class="hoverable">YouTube</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="newsletter-row reveal stagger-2">
+                <p>Join our newsletter for exclusive updates.</p>
+                <div class="newsletter-form"><input type="email" placeholder="Enter your email" class="hoverable"><button class="hoverable">Subscribe</button></div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const cursor = document.getElementById('custom-cursor');
+        let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+        let cursorX = mouseX, cursorY = mouseY;
+        window.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+        function animateCursor() {
+            cursorX += (mouseX - cursorX) * 0.15; cursorY += (mouseY - cursorY) * 0.15;
+            cursor.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0)`;
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        document.querySelectorAll('.hoverable, a, button, input, .thumb, .swatch, .size').forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+        });
+
+        const hamburger = document.querySelector('.hamburger');
+        const navLinks = document.querySelector('.nav-links');
+        hamburger.addEventListener('click', () => navLinks.classList.toggle('active'));
+
+        const nav = document.querySelector('nav');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) { nav.style.padding = '16px 48px'; nav.style.background = 'rgba(5, 5, 5, 0.8)'; } 
+            else { nav.style.padding = '24px 48px'; nav.style.background = 'rgba(8, 8, 8, 0.5)'; }
+        });
+
+        const revealObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+        document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+        // 3D Shape logic
+        const mainShape = document.getElementById('mainShape');
+        const thumbs = document.querySelectorAll('.thumb');
+        mainShape.addEventListener('mouseenter', () => mainShape.classList.add('paused'));
+        mainShape.addEventListener('mouseleave', () => mainShape.classList.remove('paused'));
+        
+        thumbs.forEach(t => {
+            t.addEventListener('click', () => {
+                thumbs.forEach(b => b.classList.remove('active'));
+                t.classList.add('active');
+                const angle = t.dataset.angle;
+                mainShape.style.animation = 'none';
+                mainShape.style.transform = `rotateX(15deg) rotateY(${angle}deg)`;
+                // re-enable animation smoothly on leave would require state management, 
+                // keeping it simple by leaving it static until next hover cycle if we wanted, 
+                // but user said "auto-rotates, pauses on hover, clicking switches angle".
+                // We'll just pause it indefinitely when clicked to let user view angle.
+                mainShape.classList.add('paused');
+            });
+        });
+
+        // Selectors Logic
+        const colorLabel = document.getElementById('color-label');
+        const swatches = document.querySelectorAll('.swatch');
+        swatches.forEach(swatch => {
+            swatch.addEventListener('click', () => {
+                swatches.forEach(s => s.classList.remove('active'));
+                swatch.classList.add('active');
+                colorLabel.textContent = "Selected Color: " + swatch.dataset.color;
+            });
+        });
+
+        const sizes = document.querySelectorAll('.size');
+        sizes.forEach(size => {
+            size.addEventListener('click', () => {
+                sizes.forEach(s => s.classList.remove('active'));
+                size.classList.add('active');
+            });
+        });
+
+        // Background Animation
+        function initSequence(canvasId, targetFolder, ext, frameCount) {
+            const canvas = document.getElementById(canvasId); if (!canvas) return;
+            const ctx = canvas.getContext('2d'); const images = []; let isVisible = false;
+            for (let i = 1; i <= frameCount; i++) {
+                const img = new Image(); img.src = `./${targetFolder}/ezgif-frame-${String(i).padStart(3, '0')}.${ext}`; images.push(img);
+            }
+            let currentFrame = 0, lastUpdate = 0; const interval = 1000 / 30;
+            function render(time) {
+                if (!isVisible) return requestAnimationFrame(render);
+                if (time - lastUpdate >= interval) {
+                    const img = images[currentFrame];
+                    if (img && img.complete && img.naturalWidth) {
+                        const cw = canvas.width, ch = canvas.height, iw = img.naturalWidth, ih = img.naturalHeight;
+                        let s = Math.max(cw/iw, ch/ih); let dw = iw*s, dh = ih*s, dx = (cw-dw)/2, dy = (ch-dh)/2;
+                        ctx.clearRect(0,0,cw,ch); ctx.drawImage(img, dx, dy, dw, dh);
+                    }
+                    currentFrame = (currentFrame + 1) % frameCount; lastUpdate = time;
+                }
+                requestAnimationFrame(render);
+            }
+            function syncSize() { const r = canvas.parentElement.getBoundingClientRect(); if(r.width) { canvas.width=r.width; canvas.height=r.height; } }
+            const obs = new IntersectionObserver(e => e.forEach(en => { isVisible = en.isIntersecting; if(isVisible) syncSize(); }), { threshold:0 });
+            obs.observe(canvas.parentElement || canvas); window.addEventListener('resize', syncSize); syncSize();
+            requestAnimationFrame(render);
+        }
+
+        initSequence('canvas-detail-bg', 'product_section', 'png', 120);
+        initSequence('canvas-footer', 'footer_section', 'jpg', 120);
+    </script>
+</body>
+</html>

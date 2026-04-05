@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LUXE3D | Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root { --color-black: #080808; --color-black-deep: #050505; --color-black-soft: #0D0D0D; --color-gold: #C9A84C; --color-white: #F5F5F5; --color-offwhite: #F0ECE3; --font-head: 'Playfair Display', serif; --font-body: 'Inter', sans-serif; }
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none !important; }
+        body { font-family: var(--font-body); background-color: var(--color-black); color: var(--color-white); overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+        #custom-cursor { position: fixed; top: 0; left: 0; width: 12px; height: 12px; border-radius: 50%; background-color: var(--color-gold); pointer-events: none; z-index: 9999; transform: translate(-50%, -50%); transition: width 0.3s, height 0.3s, background-color 0.3s; will-change: transform; mix-blend-mode: difference; }
+        #custom-cursor.hover { width: 48px; height: 48px; background-color: rgba(201, 168, 76, 0.4); }
+        .reveal { opacity: 0; transform: translateY(50px) scale(0.95); transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1); will-change: transform, opacity; }
+        .reveal.visible { opacity: 1; transform: translateY(0) scale(1); }
+        .stagger-1 { transition-delay: 0.1s; } .stagger-2 { transition-delay: 0.2s; } .stagger-3 { transition-delay: 0.3s; } .stagger-4 { transition-delay: 0.4s; }
+        .bg-canvas-container { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; overflow: hidden; }
+        .bg-canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .dark-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,8,8,0.3) 0%, rgba(8,8,8,0.85) 100%); z-index: 1; }
+        nav { position: fixed; top: 0; width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 24px 48px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); background: rgba(8, 8, 8, 0.5); border-bottom: 1px solid rgba(255, 255, 255, 0.05); z-index: 100; transition: all 0.4s ease; }
+        .logo { font-family: var(--font-head); font-size: 28px; font-weight: 700; letter-spacing: 2px; color: var(--color-gold); text-decoration: none; }
+        .nav-links { display: flex; gap: 32px; }
+        .nav-links a { color: var(--color-white); text-decoration: none; font-size: 14px; font-weight: 500; text-transform: uppercase; letter-spacing: 1px; position: relative; padding: 4px 0; transition: color 0.3s ease; }
+        .nav-links a.active { color: var(--color-gold); }
+        .nav-links a::after { content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 1px; background: var(--color-gold); transition: width 0.3s ease; }
+        .nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+        .hamburger { display: none; background: none; border: none; color: var(--color-white); font-size: 24px; }
+        
+        #studio-hero { position: relative; height: 75vh; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+        .hero-content { position: relative; z-index: 10; max-width: 800px; padding: 0 24px;}
+        .hero-content h1 { font-family: var(--font-head); font-size: 5rem; margin-bottom: 24px; text-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+        .hero-content p { font-size: 1.2rem; color: #ccc; line-height: 1.6; }
+
+        .section-container { max-width: 1200px; margin: 0 auto; padding: 120px 24px; }
+        .section-title { font-family: var(--font-head); font-size: 3rem; text-align: center; margin-bottom: 80px; }
+        
+        .values-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 60px; text-align: center; }
+        .value-card .icon-box { width: 80px; height: 80px; margin: 0 auto 32px; border: 1px solid var(--color-gold); border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(201,168,76,0.1); position: relative; overflow: hidden; }
+        .value-card .icon-box::after { content:''; position: absolute; width: 100%; height: 100%; border: 1px solid var(--color-gold); border-radius: 50%; transform: scale(1.2); opacity: 0; transition: all 0.5s ease; }
+        .value-card:hover .icon-box::after { transform: scale(1); opacity: 1; }
+        .value-card .icon-box .shape { width: 30px; height: 30px; background: var(--color-gold); animation: float 10s infinite alternate; }
+        .value-card:nth-child(1) .shape { clip-path: polygon(50% 0%, 0% 100%, 100% 100%); }
+        .value-card:nth-child(2) .shape { border-radius: 50%; }
+        .value-card:nth-child(3) .shape { clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%); }
+        @keyframes float { 0% { transform: translateY(-5px) rotate(0deg); } 100% { transform: translateY(5px) rotate(180deg); } }
+        .value-card h3 { font-family: var(--font-head); font-size: 1.8rem; margin-bottom: 16px; }
+        .value-card p { color: #888; line-height: 1.6; }
+
+        .team-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; margin-top: 80px; }
+        .team-card { text-align: center; }
+        .team-photo { width: 100%; height: 350px; background: linear-gradient(0deg, #111, #222); border-radius: 12px; margin-bottom: 24px; position: relative; overflow: hidden; border: 1px solid rgba(255,255,255,0.05); transition: transform 0.3s ease; }
+        .team-card:hover .team-photo { transform: translateY(-10px); border-color: rgba(201,168,76,0.4); }
+        .team-card h4 { font-family: var(--font-head); font-size: 1.4rem; margin-bottom: 8px; }
+        .team-card p { color: var(--color-gold); font-size: 14px; text-transform: uppercase; letter-spacing: 1px; }
+
+        #timeline-section { background: var(--color-black-soft); padding: 120px 0; overflow: hidden; }
+        .timeline-scroll { display: flex; overflow-x: auto; padding: 40px 10%; gap: 80px; scrollbar-width: none; }
+        .timeline-scroll::-webkit-scrollbar { display: none; }
+        .timeline-item { min-width: 300px; position: relative; padding-top: 40px; }
+        .timeline-item::before { content: ''; position: absolute; top: 0; left: 0; width: 100vw; height: 1px; background: rgba(255,255,255,0.1); }
+        .timeline-item::after { content: ''; position: absolute; top: -6px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--color-gold); transition: transform 0.3s ease; }
+        .timeline-item:hover::after { transform: scale(1.5); box-shadow: 0 0 10px rgba(201,168,76,0.6); }
+        .timeline-item h3 { font-family: var(--font-head); font-size: 2.5rem; color: var(--color-gold); margin-bottom: 16px; }
+        .timeline-item h4 { font-size: 1.2rem; margin-bottom: 12px; }
+        .timeline-item p { color: #888; line-height: 1.6; }
+
+        #cta { text-align: center; padding: 160px 24px; }
+        #cta h2 { font-family: var(--font-head); font-size: 4rem; margin-bottom: 40px; }
+        .btn-gold { display: inline-block; background: var(--color-gold); color: var(--color-white); padding: 16px 48px; border-radius: 30px; font-weight: 500; font-size: 14px; text-transform: uppercase; letter-spacing: 2px; text-decoration: none; transition: transform 0.3s ease, box-shadow 0.3s ease; }
+        .btn-gold:hover { transform: scale(1.05); box-shadow: 0 10px 25px rgba(201,168,76,0.4); }
+
+        #footer-section { position: relative; background: var(--color-black-deep); padding: 80px 0 40px; overflow: hidden; border-top: 1px solid rgba(255,255,255,0.05); }
+        .noise-overlay { position: absolute; inset: 0; z-index: 1; opacity: 0.15; background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E"); animation: noiseFlicker 0.2s infinite steps(2); }
+        @keyframes noiseFlicker { 0% { opacity: 0.12; transform: translate(0,0); } 50% { opacity: 0.18; transform: translate(1px, 1px); } 100% { opacity: 0.12; transform: translate(-1px, -1px); } }
+        #footer-section .dark-overlay { background: rgba(5,5,5,0.85); }
+        .footer-content { position: relative; z-index: 10; max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+        .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; margin-bottom: 60px; }
+        .footer-col h4 { font-family: var(--font-head); font-size: 1.2rem; color: var(--color-gold); margin-bottom: 24px; }
+        .footer-col p { color: #888; line-height: 1.6; margin-bottom: 16px; }
+        .footer-col ul { list-style: none; }
+        .footer-col ul li { margin-bottom: 12px; }
+        .footer-col ul a { color: #aaa; text-decoration: none; transition: color 0.3s ease; }
+        .footer-col ul a:hover { color: var(--color-white); }
+        .newsletter-row { border-top: 1px solid rgba(255,255,255,0.1); padding: 40px 0 0; display: flex; justify-content: space-between; align-items: center; }
+        .newsletter-form { display: flex; gap: 16px; }
+        .newsletter-form input { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 12px 24px; border-radius: 30px; color: var(--color-white); font-family: var(--font-body); width: 300px; outline: none; }
+        .newsletter-form input:focus { border-color: var(--color-gold); }
+        .newsletter-form button { background: var(--color-white); color: var(--color-black); border: none; padding: 12px 32px; border-radius: 30px; text-transform: uppercase; font-weight: 600; }
+        .newsletter-form button:hover { background: var(--color-gold); color: var(--color-white); }
+
+        @media (max-width: 992px) { .values-grid, .team-grid { grid-template-columns: repeat(2, 1fr); gap: 40px; } .hero-content h1 { font-size: 4rem; } #cta h2 { font-size: 3rem; } .footer-grid { grid-template-columns: 1fr 1fr; } .newsletter-row { flex-direction: column; gap: 24px; text-align: center; } }
+        @media (max-width: 768px) { .nav-links { display: none; flex-direction: column; position: absolute; top: 100%; left: 0; right: 0; background: rgba(8, 8, 8, 0.95); padding: 24px; text-align: center; } .nav-links.active { display: flex; } .hamburger { display: block; } .values-grid, .team-grid { grid-template-columns: 1fr; } .footer-grid { grid-template-columns: 1fr; } .newsletter-form { flex-direction: column; width: 100%; } .newsletter-form input { width: 100%; } .timeline-scroll { flex-direction: column; padding: 24px; gap: 40px; } .timeline-item { min-width: auto; padding-top: 0; padding-left: 40px; } .timeline-item::before { width: 1px; height: 100vh; left: 16px; } .timeline-item::after { top: 6px; left: 10px; } }
+    </style>
+</head>
+<body>
+    <div id="custom-cursor"></div>
+    <nav>
+        <a href="index.html" class="logo hoverable">LUXE3D</a>
+        <button class="hamburger hoverable">☰</button>
+        <div class="nav-links">
+            <a href="index.html" class="hoverable">Explore</a>
+            <a href="products.html" class="hoverable">Products</a>
+            <a href="studio.html" class="hoverable active">Studio</a>
+            <a href="contact.html" class="hoverable">Contact</a>
+        </div>
+    </nav>
+
+    <section id="studio-hero">
+        <div class="bg-canvas-container">
+            <canvas id="canvas-studio-bg" class="bg-canvas"></canvas>
+            <div class="dark-overlay"></div>
+        </div>
+        <div class="hero-content reveal">
+            <h1>We Are LUXE3D</h1>
+            <p>Our mission is to bridge the gap between imagination and reality by creating the most stunning, highly performant 3D product experiences on the web.</p>
+        </div>
+    </section>
+
+    <section class="section-container">
+        <h2 class="section-title reveal">Our Core Values</h2>
+        <div class="values-grid">
+            <div class="value-card hoverable reveal stagger-1">
+                <div class="icon-box"><div class="shape"></div></div>
+                <h3>Innovation</h3>
+                <p>We push the boundaries of WebGL and browser rendering layers to bring experiences previously thought impossible.</p>
+            </div>
+            <div class="value-card hoverable reveal stagger-2">
+                <div class="icon-box"><div class="shape"></div></div>
+                <h3>Precision</h3>
+                <p>Every pixel, every shadow, and every texture map is scrutinized to guarantee hyper-realistic physical rendering.</p>
+            </div>
+            <div class="value-card hoverable reveal stagger-3">
+                <div class="icon-box"><div class="shape"></div></div>
+                <h3>Luxury</h3>
+                <p>We build digital spaces that reflect the heritage and premium quality of the high-end brands we partner with.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="timeline-section">
+        <div class="section-container" style="padding: 0 24px;">
+            <h2 class="section-title reveal">Our Journey</h2>
+        </div>
+        <div class="timeline-scroll hoverable">
+            <div class="timeline-item reveal stagger-1">
+                <h3>2020</h3>
+                <h4>The Inception</h4>
+                <p>Founded by a team of ex-gaming engine developers with a vision to bring AAA graphics to e-commerce.</p>
+            </div>
+            <div class="timeline-item reveal stagger-2">
+                <h3>2021</h3>
+                <h4>Engine Zero</h4>
+                <p>Launched our proprietary rendering pipeline, reducing 3D model load times by over 80% globally.</p>
+            </div>
+            <div class="timeline-item reveal stagger-3">
+                <h3>2022</h3>
+                <h4>Global Partnerships</h4>
+                <p>Partnered with our first 10 luxury watch and automotive brands across Europe & North America.</p>
+            </div>
+            <div class="timeline-item reveal stagger-4">
+                <h3>2024</h3>
+                <h4>LUXE3D V2</h4>
+                <p>Introducing spatial computing readiness and mixed-reality bridging directly inside the browser.</p>
+            </div>
+            <div class="timeline-item reveal stagger-4" style="min-width: 50px;"></div>
+        </div>
+    </section>
+
+    <section class="section-container">
+        <h2 class="section-title reveal">The Visionaries</h2>
+        <div class="team-grid">
+            <div class="team-card reveal stagger-1">
+                <div class="team-photo hoverable"></div>
+                <h4>Elena Rostova</h4>
+                <p>Founder & CEO</p>
+            </div>
+            <div class="team-card reveal stagger-2">
+                <div class="team-photo hoverable"></div>
+                <h4>David Chen</h4>
+                <p>CTO</p>
+            </div>
+            <div class="team-card reveal stagger-3">
+                <div class="team-photo hoverable"></div>
+                <h4>Sarah Jenkins</h4>
+                <p>Head of Design</p>
+            </div>
+            <div class="team-card reveal stagger-4">
+                <div class="team-photo hoverable"></div>
+                <h4>Marcus Thorne</h4>
+                <p>Lead 3D Artist</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="cta" class="reveal">
+        <h2>Ready to showcase your product?</h2>
+        <a href="contact.html" class="btn-gold hoverable">Get in Touch</a>
+    </section>
+
+    <section id="footer-section">
+        <div class="bg-canvas-container">
+            <canvas id="canvas-footer" class="bg-canvas"></canvas>
+            <div class="dark-overlay"></div>
+            <div class="noise-overlay"></div>
+        </div>
+        <div class="footer-content reveal">
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <a href="index.html" class="logo hoverable" style="display:inline-block; margin-bottom:16px;">LUXE3D</a>
+                    <p>Redefining commerce with fully immersive, ultra-realistic 3D web experiences.</p>
+                    <p>&copy; 2026 LUXE3D. All rights reserved.</p>
+                </div>
+                <div class="footer-col">
+                    <h4>Products</h4>
+                    <ul>
+                        <li><a href="products.html" class="hoverable">Sneakers</a></li>
+                        <li><a href="products.html" class="hoverable">Watches</a></li>
+                        <li><a href="products.html" class="hoverable">Tech</a></li>
+                        <li><a href="products.html" class="hoverable">Furniture</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Studio</h4>
+                    <ul>
+                        <li><a href="studio.html" class="hoverable">About Us</a></li>
+                        <li><a href="studio.html" class="hoverable">Careers</a></li>
+                        <li><a href="studio.html" class="hoverable">Process</a></li>
+                        <li><a href="contact.html" class="hoverable">Contact</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Social</h4>
+                    <ul>
+                        <li><a href="https://twitter.com" target="_blank" class="hoverable">Twitter</a></li>
+                        <li><a href="https://instagram.com" target="_blank" class="hoverable">Instagram</a></li>
+                        <li><a href="https://linkedin.com" target="_blank" class="hoverable">LinkedIn</a></li>
+                        <li><a href="https://youtube.com" target="_blank" class="hoverable">YouTube</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="newsletter-row reveal stagger-2">
+                <p>Join our newsletter for exclusive updates.</p>
+                <div class="newsletter-form"><input type="email" placeholder="Enter your email" class="hoverable"><button class="hoverable">Subscribe</button></div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const cursor = document.getElementById('custom-cursor');
+        let mouseX = window.innerWidth / 2, mouseY = window.innerHeight / 2;
+        let cursorX = mouseX, cursorY = mouseY;
+        window.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+        function animateCursor() {
+            cursorX += (mouseX - cursorX) * 0.15; cursorY += (mouseY - cursorY) * 0.15;
+            cursor.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0)`;
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        document.querySelectorAll('.hoverable, a, button, input').forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+        });
+
+        const hamburger = document.querySelector('.hamburger');
+        const navLinks = document.querySelector('.nav-links');
+        hamburger.addEventListener('click', () => navLinks.classList.toggle('active'));
+
+        const nav = document.querySelector('nav');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) { nav.style.padding = '16px 48px'; nav.style.background = 'rgba(5, 5, 5, 0.8)'; } 
+            else { nav.style.padding = '24px 48px'; nav.style.background = 'rgba(8, 8, 8, 0.5)'; }
+        });
+
+        const revealObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('visible'); });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+        document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+        // Horizontal scroll with mouse wheel logic for timeline on desktop could be added here if desired manually,
+        // but default shift+scroll works, or a drag scroll. We kept it native `overflow-x: auto;` for simplicity without libs.
+
+        function initSequence(canvasId, targetFolder, ext, frameCount) {
+            const canvas = document.getElementById(canvasId); if (!canvas) return;
+            const ctx = canvas.getContext('2d'); const images = []; let isVisible = false;
+            for (let i = 1; i <= frameCount; i++) {
+                const img = new Image(); img.src = `./${targetFolder}/ezgif-frame-${String(i).padStart(3, '0')}.${ext}`; images.push(img);
+            }
+            let currentFrame = 0, lastUpdate = 0; const interval = 1000 / 30;
+            function render(time) {
+                if (!isVisible) return requestAnimationFrame(render);
+                if (time - lastUpdate >= interval) {
+                    const img = images[currentFrame];
+                    if (img && img.complete && img.naturalWidth) {
+                        const cw = canvas.width, ch = canvas.height, iw = img.naturalWidth, ih = img.naturalHeight;
+                        let s = Math.max(cw/iw, ch/ih); let dw = iw*s, dh = ih*s, dx = (cw-dw)/2, dy = (ch-dh)/2;
+                        ctx.clearRect(0,0,cw,ch); ctx.drawImage(img, dx, dy, dw, dh);
+                    }
+                    currentFrame = (currentFrame + 1) % frameCount; lastUpdate = time;
+                }
+                requestAnimationFrame(render);
+            }
+            function syncSize() { const r = canvas.parentElement.getBoundingClientRect(); if(r.width) { canvas.width=r.width; canvas.height=r.height; } }
+            const obs = new IntersectionObserver(e => e.forEach(en => { isVisible = en.isIntersecting; if(isVisible) syncSize(); }), { threshold:0 });
+            obs.observe(canvas.parentElement || canvas); window.addEventListener('resize', syncSize); syncSize();
+            requestAnimationFrame(render);
+        }
+
+        initSequence('canvas-studio-bg', 'header_section', 'png', 240);
+        initSequence('canvas-footer', 'footer_section', 'jpg', 120);
+    </script>
+</body>
+</html>
